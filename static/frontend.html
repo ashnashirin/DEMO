@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Silent Comm HUD - Demo</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; background:#0b1020; color:#fff; display:flex; align-items:center; justify-content:center; height:100vh; margin:0 }
+      .hud { width:520px; background:#07102a; border-radius:12px; padding:20px; box-shadow: 0 8px 30px rgba(0,0,0,.6) }
+      .alert { padding:16px; border-radius:8px; margin:8px 0 }
+      .info { background:linear-gradient(90deg,#0b2540,#123253); color:#bfe7ff }
+      .critical { background:linear-gradient(90deg,#5a0b0b,#a11b1b); color:#fff1f1 }
+      .meta { font-size:12px; opacity:.8 }
+    </style>
+  </head>
+  <body>
+    <div class="hud">
+      <h2>Silent Comm HUD — Demo</h2>
+      <div id="alerts"></div>
+      <div class="meta">Connecting to backend via Socket.IO...</div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    <script>
+      // Adjust the URL if your backend runs on another host/port
+      const socket = io('http://127.0.0.1:5000');
+      const alerts = document.getElementById('alerts');
+
+      socket.on('connect', () => {
+        console.log('connected');
+      });
+
+      socket.on('new_alert', (data) => {
+        const div = document.createElement('div');
+        div.className = 'alert ' + (data.type || 'info');
+        div.innerHTML = `<strong>${(data.type||'info').toUpperCase()}</strong><div>${data.message || ''}</div>`;
+        alerts.prepend(div);
+      });
+    </script>
+  </body>
+</html>

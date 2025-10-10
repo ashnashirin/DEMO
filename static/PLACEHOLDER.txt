@@ -1,0 +1,8 @@
+This folder is intentionally empty. Use your own frontend HUD.
+
+Socket.IO contract:
+- Event: 'new_alert'
+- Payload: { message: string, type: 'info'|'critical'|string }
+
+Connect from your frontend to the server (default http://127.0.0.1:5000) and
+listen for 'new_alert' to display alerts.
