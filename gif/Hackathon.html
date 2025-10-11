@@ -1,0 +1,74 @@
+<html>
+<head>
+<title>
+Sign Sense
+</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+             background-color: #224A12 
+            font-family: Arial, sans-serif;
+            margin: 0;
+        }
+        #top-frame {
+            height: 100px;
+            padding: 20px;
+            background-color: #224A12 
+            border-bottom: 2px solid #ccc;
+            text-align: center;
+        }
+        #main-content {
+            flex-grow: 1;
+            background-color: #224A12 
+            padding: 20px;
+        }
+        #target-frame {
+            width: 100%;
+            height: 500px; /* Adjust height as needed */
+            border: 1px solid #333;
+        }
+        .action-button {
+            padding: 10px 20px;
+            background-color: #224A12;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body bgcolor="#cfecbc">
+<h1>Sign Sense</h1>
+    <div id="top-frame">
+		<button class="action-button" onclick="loadContent('https://www.google.com/search?q=hello+world')" id="buttonA">
+            Announcements
+        </button>
+        <button class="action-button" onclick="loadContent('https://www.google.com/search?q=hello+world')" id="buttonA">
+            News Letters
+        </button>
+        <button class="action-button" onclick="loadContent('https://www.google.com/search?q=hello+world')" id="buttonA">
+            Videos
+        </button>
+    </div>
+
+    <div id="main-content">
+        <iframe name="contentFrame" id="target-frame" src="about:blank"></iframe>
+    </div>
+    <div id="target-frame">
+    <img src = "1.jpg" hsspace "90" vsspace = "40"> 
+    </div>
+
+    <script>
+        function loadContent(url) {
+            // Get a reference to the iframe element by its ID
+            const iframe = document.getElementById('target-frame');
+            
+            // Change the 'src' (source) attribute of the iframe to the new URL
+            iframe.src = url;
+        }
+    </script>
+</body>
+</html>
+ 

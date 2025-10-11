@@ -24,6 +24,20 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(mes
 app = Flask(__name__)
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
+@app.route("/")
+def index():
+    """Root endpoint to show server is alive."""
+    return """
+    <html>
+    <head><title>Silent Comm HUD Server</title></head>
+    <body style="background-color:#101010; color:white; font-family:Arial; text-align:center; padding-top:50px;">
+        <h1>🛰 Silent Comm HUD Server is Running</h1>
+        <p>Backend active at <b>http://127.0.0.1:5000</b></p>
+        <p>Send alerts to <code>/send-alert</code> using POST requests.</p>
+        <p>Check system status at <code>/health</code>.</p>
+    </body>
+    </html>
+    """
 
 @app.route("/send-alert", methods=["POST"])
 def send_alert():

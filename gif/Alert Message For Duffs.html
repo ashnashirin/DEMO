@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hide Message on OK</title>
+  <center>
+  <style>
+    #message {
+      background-color: #F6EDAC;
+      color: black
+      padding: 150px;
+      margin: 50px 0;
+      border: 1px solid #c3e6cb;
+      border-radius: 8px;
+      display: block;
+      width: fit-content;
+    }
+
+    #ok-btn {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #ok-btn:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+<font size = 30>
+  <div id="message">
+    Fire accident Occured!<br><br>
+    <font size = "10"><a href = "Fire Accident Occured.html;">Click here to get more about this.</a><br><br></font>
+    <button id="ok-btn">OK</button>
+  </div>
+</font>
+  <script>
+    // When the OK button is clicked, hide the message
+    document.getElementById("ok-btn").addEventListener("click", function() {
+      document.getElementById("message").style.display = "none";
+    });
+  </script>
+ </center>
+</body>
+</html>
+
