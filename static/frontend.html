@@ -1,4 +1,149 @@
 <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Silent Comm HUD — Live Alerts</title>
+  <style>
+    :root{--bg:#07102a;--panel:#0b2540;--accent:#ff6b6b;--ok:#2ecc71;--muted:#96a0b5}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    body{background:linear-gradient(180deg,#031022 0%, #07102a 100%);color:#eaf4ff;display:flex;align-items:center;justify-content:center}
+    .container{width:min(1100px,96%);display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .hud{background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:18px}
+    .title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    h1{font-size:18px;margin:0}
+    .now{font-size:13px;color:var(--muted)}
+    .main-alert{border-radius:10px;padding:18px;background:linear-gradient(90deg,#11283d,#0e2033);display:flex;gap:12px;align-items:center}
+    .indicator{width:14px;height:14px;border-radius:50%;box-shadow:0 0 18px rgba(255,0,0,0.15)}
+    .indicator.info{background:#2ea8ff;box-shadow:0 0 18px rgba(46,168,255,0.18)}
+    .indicator.critical{background:var(--accent);box-shadow:0 0 28px rgba(255,107,107,0.25)}
+    .main-text{flex:1}
+    .main-text h2{margin:0 0 6px 0;font-size:20px}
+    .meta{font-size:13px;color:var(--muted)}
+    .actions{display:flex;gap:8px;margin-top:10px}
+    .btn{background:#0f3b56;border-radius:8px;padding:8px 12px;color:#dff6ff;text-decoration:none;font-weight:600;border:1px solid rgba(255,255,255,0.03)}
+    .btn.urgent{background:linear-gradient(90deg,#b71b1b,#ff6b6b)}
+
+    .sidebar{background:var(--panel);border-radius:12px;padding:16px;height:100%}
+    .list{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;padding-right:6px}
+    .alert-item{background:linear-gradient(90deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
+    .alert-item .left{display:flex;gap:10px;align-items:center}
+    .suggest{font-size:13px;color:var(--muted);margin-top:6px}
+
+    footer{margin-top:12px;font-size:13px;color:var(--muted)}
+
+    @media(max-width:880px){.container{grid-template-columns:1fr} .sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hud">
+      <div class="title">
+        <h1>Silent Comm HUD — Live Alerts</h1>
+        <div class="now" id="status">Connecting...</div>
+      </div>
+
+      <div class="main-alert" id="mainAlert">
+        <div class="indicator info" id="mainIndicator"></div>
+        <div class="main-text">
+          <h2 id="mainMessage">No alerts — monitoring audio tones</h2>
+          <div class="meta" id="mainMeta">Last checked: --</div>
+          <div class="actions">
+            <a href="#" id="suggestBtn" class="btn">Suggested action</a>
+            <a href="#" id="viewBtn" class="btn">Open display</a>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px">
+        <strong>Notes</strong>
+        <div class="suggest">This HUD highlights urgent events detected via tone-change (delta). For critical alerts, open the display to show an AI sign-language avatar and share links to users.</div>
+      </div>
+      <footer>Tip: Open the display link on a secondary device for large sign-language view.</footer>
+    </div>
+
+    <aside class="sidebar">
+      <h3 style="margin:0 0 10px 0">Recent Alerts</h3>
+      <div class="list" id="alertsList"></div>
+      <div style="margin-top:12px;font-size:13px;color:var(--muted)">Vibration toggle for mobile: <input type="checkbox" id="vibToggle" checked></div>
+    </aside>
+  </div>
+
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+  <script>
+    // Configure this to your backend if not served from the same host
+    const SERVER = window.location.origin; // or 'http://192.168.1.42:5000'
+    const socket = io(SERVER, { transports: ['websocket', 'polling'] });
+    const statusEl = document.getElementById('status');
+    const mainMessage = document.getElementById('mainMessage');
+    const mainMeta = document.getElementById('mainMeta');
+    const mainIndicator = document.getElementById('mainIndicator');
+    const suggestBtn = document.getElementById('suggestBtn');
+    const viewBtn = document.getElementById('viewBtn');
+    const alertsList = document.getElementById('alertsList');
+    const vibToggle = document.getElementById('vibToggle');
+
+    function formatTime(ts){ return new Date(ts*1000).toLocaleString(); }
+
+    function suggestionFor(type){
+      // Map alert type to suggested actions
+      if(!type) return ['Review message'];
+      type = type.toLowerCase();
+      if(type.includes('critical') || type.includes('fire') || type.includes('alarm')) return ['Evacuate immediately','Call emergency services'];
+      if(type.includes('help') || type.includes('shout')) return ['Send nearby help','Call supervisor'];
+      if(type.includes('info') || type.includes('clear')) return ['Acknowledge','Monitor'];
+      return ['Check details'];
+    }
+
+    function addAlert(payload){
+      const item = document.createElement('div');
+      item.className = 'alert-item';
+      const left = document.createElement('div'); left.className='left';
+      const meta = document.createElement('div');
+      meta.innerHTML = `<strong>${(payload.type||'info').toUpperCase()}</strong><div>${payload.message||''}</div><div class='suggest'>${payload.timestamp?formatTime(payload.timestamp):''}</div>`;
+      left.appendChild(meta);
+      const right = document.createElement('div');
+      const open = document.createElement('a'); open.href = '#'; open.textContent='Open'; open.className='btn'; open.onclick = (e)=>{e.preventDefault(); openDisplay(payload);};
+      right.appendChild(open);
+      item.appendChild(left); item.appendChild(right);
+      alertsList.prepend(item);
+      // Update main alert
+      mainMessage.textContent = payload.message || 'Alert';
+      mainMeta.textContent = payload.timestamp ? formatTime(payload.timestamp) : new Date().toLocaleString();
+      const type = (payload.type||'info').toLowerCase();
+      mainIndicator.className = 'indicator ' + (type.includes('critical')? 'critical':'info');
+      const sug = suggestionFor(payload.type)[0];
+      suggestBtn.textContent = sug;
+      suggestBtn.onclick = ()=>{ navigator.clipboard?.writeText(sug); alert('Suggested action copied: '+sug); };
+      viewBtn.onclick = (e)=>{ e.preventDefault(); openDisplay(payload); };
+      // vibrate if enabled and critical
+      if(vibToggle.checked && type.includes('critical') && navigator.vibrate) navigator.vibrate([200,100,200]);
+    }
+
+    function openDisplay(payload){
+      // open full-screen display page with query params
+      const params = new URLSearchParams({message: payload.message||'', type: payload.type||'info', ts: payload.timestamp||Math.floor(Date.now()/1000)});
+      const url = SERVER.replace(/\/$/, '') + '/static/display.html?' + params.toString();
+      window.open(url, '_blank');
+    }
+
+    socket.on('connect', ()=>{ statusEl.textContent = 'Connected'; statusEl.style.color = '#9be7a6'; });
+    socket.on('disconnect', ()=>{ statusEl.textContent = 'Disconnected'; statusEl.style.color = '#f7b2b2'; });
+    socket.on('new_alert', (data)=>{
+      // Ensure payload has timestamp and structure
+      const payload = typeof data === 'string' ? {message:data,type:'info',timestamp:Math.floor(Date.now()/1000)} : data;
+      if(!payload.timestamp) payload.timestamp = Math.floor(Date.now()/1000);
+      addAlert(payload);
+    });
+
+    // quick test button when opened standalone
+    if(location.search.includes('test')){
+      setTimeout(()=>addAlert({message:'Demo critical alert: Fire alarm detected',type:'critical',timestamp:Math.floor(Date.now()/1000)}),800);
+    }
+  </script>
+</body>
+</html>
+<!doctype html>
 <html>
   <head>
     <meta charset="utf-8" />

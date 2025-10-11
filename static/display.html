@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Silent Comm HUD — Display</title>
+  <style>
+    html,body{height:100%;margin:0;background:#000;color:#fff;font-family:Inter,system-ui,Segoe UI,Roboto}
+    .wrap{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;text-align:center;padding:20px}
+    .alertBox{background:linear-gradient(180deg,#221111,#3a0b0b);padding:30px;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.6);width:min(1200px,96%)}
+    .type{font-size:20px;opacity:0.9}
+    .message{font-size:36px;margin:12px 0;font-weight:700}
+    .avatar{width:320px;height:320px;margin:18px auto;border-radius:12px;background:linear-gradient(180deg,#111722,#0b3a4a);display:flex;align-items:center;justify-content:center}
+    .avatar .hand{width:140px;height:140px;background:rgba(255,255,255,0.06);border-radius:8px;display:flex;align-items:center;justify-content:center}
+    .small{font-size:14px;opacity:0.85;margin-top:8px}
+    @media(max-width:520px){.message{font-size:24px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="alertBox" id="alertBox">
+      <div class="type" id="atype">ALERT</div>
+      <div class="message" id="amsg">No alert</div>
+      <div class="avatar" id="avatar">
+        <div class="hand" id="hand">🤟</div>
+      </div>
+      <div class="small" id="source">Source: live</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+  <script>
+    // Read query params if present
+    const qs = new URLSearchParams(location.search);
+    const msg = qs.get('message');
+    const type = qs.get('type') || 'info';
+    const ts = qs.get('ts');
+    const atype = document.getElementById('atype');
+    const amsg = document.getElementById('amsg');
+    const avatar = document.getElementById('hand');
+    const source = document.getElementById('source');
+
+    function showAlert(p){
+      atype.textContent = (p.type||'INFO').toUpperCase();
+      amsg.textContent = p.message || p.msg || 'Alert';
+      source.textContent = 'Time: ' + (p.timestamp? new Date(p.timestamp*1000).toLocaleString() : (ts? new Date(parseInt(ts)*1000).toLocaleString() : 'live'));
+      // animate avatar placeholder
+      avatar.textContent = '🤟';
+      avatar.animate([{transform:'translateY(0)'},{transform:'translateY(-8px)'},{transform:'translateY(0)'}],{duration:900,iterations:3});
+    }
+
+    if(msg){ showAlert({message: msg, type: type, timestamp: ts}); }
+
+    // Connect to socket for live updates
+    const SERVER = window.location.origin;
+    const socket = io(SERVER, { transports: ['websocket','polling'] });
+    socket.on('new_alert', (d)=>{ showAlert(d); });
+
+  </script>
+</body>
+</html>
